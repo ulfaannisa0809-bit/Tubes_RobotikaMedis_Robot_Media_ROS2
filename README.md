@@ -365,6 +365,8 @@ if __name__ == '__main__':
 <img width="344" height="448" alt="image" src="https://github.com/user-attachments/assets/5d98e288-1bc8-44ad-9fc6-e0478337111b" />
 
 ### B. Hasil Simulasi TurtleSim & Log Monitor
+<img width="932" height="378" alt="image" src="https://github.com/user-attachments/assets/2c3f9c59-ec47-420d-8290-fbbb0e5d4888" />
+
 <img width="924" height="458" alt="image" src="https://github.com/user-attachments/assets/1ff8d05e-217f-47f6-b208-f3803482c0f4" />
 
 ### C. Visualisasi RQT Graph
