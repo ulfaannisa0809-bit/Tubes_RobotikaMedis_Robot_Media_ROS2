@@ -1,121 +1,109 @@
-# Teleoperasi Robot Medis Pengantar Obat (Simulasi ROS2)
+# 🏥 Smart Hospital Delivery System (Simulasi ROS 2 & TurtleSim)
 
 ## 1. Profil Anggota Kelompok
+
 | No | Nama | NIM | Peran & Tanggung Jawab |
-|---|---|---|---|
-| 1 | Ulfa Annisa | 123430081 | Perancangan Sistem ROS2 (Pembuatan Package & Node Publisher/Subscriber) serta Penyusunan Awal Repositori GitHub |
+| :--- | :--- | :--- | :--- |
+| 1 | Ulfa Annisa | 123430081 | Perancangan Sistem ROS2 (Pembuatan Package, Node Publisher/Subscriber & Controller) serta Penyusunan Repositori GitHub |
 | 2 | Aprillia Cindy | 123430077 | Pengelolaan & Penyuntingan Dokumentasi GitHub |
 | 3 | Caroline Chelsea Putri | 123430069 | Pengelolaan & Penyuntingan Dokumentasi GitHub |
 
 ---
 
 ## 2. Pendahuluan
-Proyek ini merupakan prototipe awal sistem kendali jarak jauh (*teleoperasi*) untuk **robot medis pengantar obat** di ruang isolasi rumah sakit berbasis **ROS2 (*Robot Operating System 2*)**. Sistem ini dirancang untuk meminimalkan kontak fisik langsung antara tenaga medis dan pasien dengan memanfaatkan komunikasi *Publisher* dan *Subscriber* secara *real-time*.
 
-**Arsitektur Komunikasi Sistem:**
-* **Input Device (*Publisher* - `controller_node`):** Membaca perintah arah dari *keyboard* (`w`, `a`, `s`, `d`, `x`) dan mengirim pesan kecepatan ke topik `/turtle1/cmd_vel`.
-* **Output Device 1 (*Subscriber* - `turtlesim_node`):** Simulator visual bawaan ROS2 yang merepresentasikan pergerakan robot pengantar obat menuju ruang pasien.
-* **Output Device 2 (*Subscriber* - `monitor_node`):** Menampilkan catatan aktivitas (*log medis*) kecepatan linear dan angular robot di layar terminal.
+Proyek ini merupakan pengembangan sistem cerdas berbasis **ROS 2 (Robot Operating System 2)** untuk mensimulasikan **robot pengantar obat otomatis di rumah sakit** (*Smart Hospital Delivery System*) menggunakan simulator **TurtleSim**. Sistem ini dirancang untuk meminimalkan kontak fisik langsung antara tenaga medis dan pasien sekaligus mengotomatisasi pengantaran obat dari **Apotek** ke berbagai poli (**Poli Anak, Poli Gigi, Poli Mata, dan Poli Kulit**).
+
+Pada sistem akhir ini, **Apoteker** dapat mengirimkan perintah pengantaran satu atau beberapa poli sekaligus melalui *keyboard* beserta label obatnya. Robot akan menghitung arah secara otomatis, berhenti sejenak di setiap poli tujuan, lalu kembali ke **Apotek** (titik tengah), sementara status perjalanannya dipantau secara *real-time* oleh **Perawat**.
+
+### Arsitektur Komunikasi Node (Sistem Akhir)
+
+```mermaid
+graph LR
+    A((apoteker_node)) -->|/permintaan_obat<br/>std_msgs/String| C((controller_node))
+    C -->|/turtle1/cmd_vel<br/>geometry_msgs/Twist| T((turtlesim))
+    C -->|/status_robot_obat<br/>std_msgs/String| M((monitor_node))
+```
+
+* **`apoteker_node` (`request_obat_node.py`) — *Publisher*:** Menerima input kode rute (`1–4`, `P`, `S`) dan label obat dari *keyboard*, lalu mengirim pesan ke topik `/permintaan_obat`.
+* **`controller_node` (`controller_node.py`) — *Subscriber & Publisher*:** Memproses antrean rute, menghitung navigasi gerak menuju koordinat poli secara otomatis (*dead reckoning*), mengirim perintah kecepatan ke `/turtle1/cmd_vel`, serta melaporkan status ke `/status_robot_obat`.
+* **`monitor_node` (`monitor_node.py`) — *Subscriber*:** Menampilkan catatan aktivitas (*log*) perjalanan robot di terminal untuk dipantau perawat.
+* **`turtlesim` (`turtlesim_node.exe`) — *Output Device*:** Simulator visual yang merepresentasikan pergerakan robot pengantar obat di denah rumah sakit.
 
 ---
 
-## 3. Langkah-Langkah Pembuatan Sistem
+## 3. Tahap Awal: Percobaan & Pemahaman Sistem
 
-### a. Persiapan Lingkungan (Ubuntu & ROS2)
-Sistem dijalankan menggunakan Ubuntu Linux dengan ROS2 (Humble/Jazzy). Pastikan *environment* ROS2 sudah aktif di terminal:
-```bash
-source /opt/ros/humble/setup.bash
-echo "source /opt/ros/humble/setup.bash" >> ~/.bashrc
+Sebelum membangun sistem pengantaran obat otomatis multi-poli, kami membuat prototipe awal (**Teleoperasi Robot Medis — `robot_obat`**) untuk memahami konsep dasar *Publisher–Subscriber* pada ROS 2:
+* Menggunakan `controller_node.py` sebagai *Publisher* yang membaca tombol `w, a, s, d, x` dari *keyboard* dan mengirim pesan `geometry_msgs/Twist` ke topik `/turtle1/cmd_vel`.
+* Menggunakan `monitor_node.py` sebagai *Subscriber* untuk mencetak log kecepatan linear (`linear.x`) dan sudut (`angular.z`).
+* Menggunakan `turtlesim` sebagai simulator visual awal.
 
-### b. Membuat Workspace & Package ROS2
-```bash
-mkdir -p ~/ros2_medis_ws/src
-cd ~/ros2_medis_ws/src
-ros2 pkg create --build-type ament_python robot_obat --dependencies rclpy geometry_msgs
+Dari tahap percobaan ini, kami memahami alur komunikasi topik ROS 2 sekaligus menemukan berbagai kendala teknis pada lingkungan **Windows 11 (`pixi`)** yang kemudian disempurnakan menjadi sistem akhir **Smart Hospital Delivery System (`robot_apotek`)**.
+
+---
+
+## 4. Langkah-Langkah Pembuatan & Penjelasan Tab Terminal
+
+### A. Persiapan Lingkungan (Windows 11 & ROS 2 Pixi)
+Buka **Command Prompt (CMD)**, masuk ke direktori ROS 2 `pixi`, lalu aktifkan lingkungan kerjanya:
+
+```cmd
+cd C:\pixi2\ros2-windows
+set CONDA_OVERRIDE_CUDA=12.8
+pixi shell
+call local_setup.bat
 ```
 
-### c. Membuat Node Publisher & Subscriber
-Masuk ke direktori kode package:
-
-```bash
-cd ~/ros2_medis_ws/src/robot_obat/robot_obat
+### B. Membuat Folder Package
+```cmd
+mkdir C:\ros2_ws\src\robot_apotek
+cd C:\ros2_ws\src\robot_apotek
 ```
 
-#### 1. Node Publisher (`controller_node.py`)
-Node ini membaca input tombol keyboard dan mempublikasikan pesan kecepatan (`Twist`) ke topik `/turtle1/cmd_vel`.
+Di dalam folder `C:\ros2_ws\src\robot_apotek`, dibuat 3 file node Python menggunakan Notepad:
+1. **`monitor_node.py`** — Layar Pantau Perawat (*Subscriber* `/status_robot_obat`)
+2. **`controller_node.py`** — Otak Navigasi Robot (*Subscriber* `/permintaan_obat`, *Publisher* `/turtle1/cmd_vel` & `/status_robot_obat` menggunakan metode *dead reckoning*)
+3. **`request_obat_node.py`** — Terminal Kendali Apoteker (*Publisher* ke `/permintaan_obat`)
 
+### C. Pembagian Fungsi 5 Tab Terminal Saat Pengerjaan
+Dalam proses pengujian sistem, terdapat 5 tab Command Prompt (CMD) dengan fungsi masing-masing:
+
+| Tab | Fungsi / Peran | Perintah yang Dijalankan |
+| :--- | :--- | :--- |
+| **Tab 1** | Pembuatan folder & file node (setup awal via Notepad) | `mkdir C:\ros2_ws\src\robot_apotek`, `notepad ...` *(bisa ditutup setelah file selesai dibuat)* |
+| **Tab 2** | **Layar Pantau Perawat** (`monitor_node.py`) | `python C:\ros2_ws\src\robot_apotek\monitor_node.py` |
+| **Tab 3** | **Terminal Kendali Apoteker** (`request_obat_node.py`) — tempat input perintah rute (`1,3`, `4,3`, `2,1`, `P`, `S`) | `python C:\ros2_ws\src\robot_apotek\request_obat_node.py` |
+| **Tab 4** | **Simulator Robot** (`turtlesim_node.exe`) — memunculkan jendela biru kura-kura | `Lib\turtlesim\turtlesim_node.exe` |
+| **Tab 5** | **Otak Navigasi Robot** (`controller_node.py`) — menghitung arah & menggerakkan kura-kura | `python C:\ros2_ws\src\robot_apotek\controller_node.py` |
+
+*(Catatan: Untuk menampilkan visualisasi **`rqt_graph`**, dibuka tab baru dengan perintah `python Lib\rqt_graph\rqt_graph-script.py` sementara keempat tab utama tetap menyala).*
+
+---
+
+## 5. Kode Program Utama (`robot_apotek`)
+
+### 1. `monitor_node.py` (Layar Pantau Perawat)
 ```python
 import rclpy
 from rclpy.node import Node
-from geometry_msgs.msg import Twist
+from std_msgs.msg import String
 
-class ControllerNode(Node):
-    def __init__(self):
-        super().__init__('controller_node')
-        self.publisher_ = self.create_publisher(Twist, '/turtle1/cmd_vel', 10)
-        self.get_logger().info('=== KENDALI ROBOT PENGANTAR OBAT AKTIF ===')
-        self.get_logger().info('Ketik: w (Maju) | s (Mundur) | a (Kiri) | d (Kanan) | x (Berhenti) | q (Keluar)')
-
-    def send_command(self, key):
-        msg = Twist()
-        if key == 'w':
-            msg.linear.x = 2.0
-            self.get_logger().info('Perintah dikirim: MAJU menuju ruang pasien')
-        elif key == 's':
-            msg.linear.x = -2.0
-            self.get_logger().info('Perintah dikirim: MUNDUR')
-        elif key == 'a':
-            msg.angular.z = 2.0
-            self.get_logger().info('Perintah dikirim: BELOK KIRI')
-        elif key == 'd':
-            msg.angular.z = -2.0
-            self.get_logger().info('Perintah dikirim: BELOK KANAN')
-        elif key == 'x':
-            msg.linear.x = 0.0
-            msg.angular.z = 0.0
-            self.get_logger().info('Perintah dikirim: BERHENTI')
-        self.publisher_.publish(msg)
-
-def main(args=None):
-    rclpy.init(args=args)
-    node = ControllerNode()
-    try:
-        while rclpy.ok():
-            key = input('Masukkan perintah (w/a/s/d/x/q): ').strip().lower()
-            if key == 'q':
-                break
-            node.send_command(key)
-    except KeyboardInterrupt:
-        pass
-    node.destroy_node()
-    rclpy.shutdown()
-
-if __name__ == '__main__':
-    main()
-```
-
-#### 2. Node Subscriber (`monitor_node.py`)
-Node ini mendengarkan topik `/turtle1/cmd_vel` dan menampilkan *log* status pergerakan robot.
-
-```python
-import rclpy
-from rclpy.node import Node
-from geometry_msgs.msg import Twist
 
 class MonitorNode(Node):
     def __init__(self):
         super().__init__('monitor_node')
         self.subscription = self.create_subscription(
-            Twist,
-            '/turtle1/cmd_vel',
+            String,
+            '/status_robot_obat',
             self.listener_callback,
-            10)
-        self.get_logger().info('Monitor Status Robot Medis siap menerima data...')
+            10,
+        )
+        self.get_logger().info('Monitor Node siap memantau perjalanan robot obat!')
 
     def listener_callback(self, msg):
-        self.get_logger().info(
-            f'[LOG MEDIS] Kecepatan Maju: {msg.linear.x:.1f} m/s | Kecepatan Belok: {msg.angular.z:.1f} rad/s'
-        )
+        self.get_logger().info(f'[STATUS] {msg.data}')
+
 
 def main(args=None):
     rclpy.init(args=args)
@@ -124,77 +112,284 @@ def main(args=None):
     node.destroy_node()
     rclpy.shutdown()
 
+
 if __name__ == '__main__':
     main()
 ```
 
-### d. Konfigurasi `setup.py` dan Build Workspace
-Tambahkan kedua node ke dalam bagian `console_scripts` pada file `setup.py`:
-
+### 2. `controller_node.py` (Otak Navigasi Robot — Dead Reckoning)
 ```python
-'console_scripts': [
-    'controller_node = robot_obat.controller_node:main',
-    'monitor_node = robot_obat.monitor_node:main',
-],
+import math
+import time
+from collections import deque
+
+import rclpy
+from rclpy.node import Node
+from std_msgs.msg import String
+from geometry_msgs.msg import Twist
+
+LOKASI_RUANGAN = {
+    'APOTEK': (5.54, 5.54),
+    'POLI ANAK': (2.0, 9.0),
+    'POLI GIGI': (9.0, 9.0),
+    'POLI MATA': (2.0, 2.0),
+    'POLI KULIT': (9.0, 2.0),
+}
+
+
+class RobotControllerNode(Node):
+    def __init__(self):
+        super().__init__('controller_node')
+
+        self.cmd_pub = self.create_publisher(Twist, '/turtle1/cmd_vel', 10)
+        self.status_pub = self.create_publisher(String, '/status_robot_obat', 10)
+        self.req_sub = self.create_subscription(String, '/permintaan_obat', self.request_callback, 10)
+
+        self.x = 5.54
+        self.y = 5.54
+        self.theta = 0.0
+        self.last_time = time.time()
+
+        self.antrean = deque()
+        self.sedang_menuju = None
+        self.waktu_tunggu_selesai = 0.0
+
+        self.timer = self.create_timer(0.1, self.control_loop)
+        self.kirim_status('Robot standby di APOTEK. Menunggu perintah apoteker...')
+
+    def kirim_status(self, teks):
+        msg = String()
+        msg.data = teks
+        self.status_pub.publish(msg)
+        self.get_logger().info(teks)
+
+    def request_callback(self, msg):
+        data = msg.data.strip()
+
+        if data == 'STOP':
+            self.antrean.clear()
+            self.sedang_menuju = None
+            self.waktu_tunggu_selesai = 0.0
+            self.cmd_pub.publish(Twist())
+            self.kirim_status('STOP! Perintah dibatalkan oleh apoteker. Robot berhenti.')
+            return
+
+        if data == 'PULANG':
+            self.antrean.clear()
+            self.sedang_menuju = None
+            self.waktu_tunggu_selesai = 0.0
+            self.antrean.append(('APOTEK', 'Kembali ke Apotek'))
+            self.kirim_status('Perintah diterima: robot segera kembali ke APOTEK.')
+            return
+
+        daftar_pesanan = [p.strip() for p in data.split(';') if p.strip()]
+        rute_baru = []
+
+        for item in daftar_pesanan:
+            if '|' in item:
+                poli, label = item.split('|', 1)
+                poli = poli.strip().upper()
+                label = label.strip()
+            else:
+                poli = item.strip().upper()
+                label = 'Paket Obat (sudah ditakar apoteker)'
+
+            if poli in LOKASI_RUANGAN and poli != 'APOTEK':
+                self.antrean.append((poli, label))
+                rute_baru.append(f'{poli} [{label}]')
+
+        if rute_baru:
+            self.antrean.append(('APOTEK', 'Kembali ke Markas'))
+            self.kirim_status(f'Rute pengantaran: {" -> ".join(rute_baru)} -> APOTEK')
+
+    def control_loop(self):
+        now = time.time()
+        dt = now - self.last_time
+        self.last_time = now
+
+        if now < self.waktu_tunggu_selesai:
+            self.cmd_pub.publish(Twist())
+            return
+
+        if self.sedang_menuju is None:
+            if len(self.antrean) > 0:
+                poli, label = self.antrean.popleft()
+                self.sedang_menuju = (poli, label)
+                if poli == 'APOTEK':
+                    self.kirim_status('Menuju kembali ke APOTEK...')
+                else:
+                    self.kirim_status(f'Mengantar ke {poli}: "{label}"')
+            else:
+                return
+
+        poli, label = self.sedang_menuju
+        target_x, target_y = LOKASI_RUANGAN[poli]
+
+        dx = target_x - self.x
+        dy = target_y - self.y
+        jarak = math.hypot(dx, dy)
+
+        twist = Twist()
+
+        if jarak < 0.2:
+            self.cmd_pub.publish(twist)
+            if poli == 'APOTEK':
+                self.kirim_status('Tiba di APOTEK. Siap menerima perintah berikutnya.')
+            else:
+                self.kirim_status(f'Tiba di {poli}! Paket "{label}" diterima. Menunggu 2 detik...')
+                self.waktu_tunggu_selesai = now + 2.0
+            self.sedang_menuju = None
+            return
+
+        sudut_target = math.atan2(dy, dx)
+        selisih_sudut = sudut_target - self.theta
+        while selisih_sudut > math.pi:
+            selisih_sudut -= 2.0 * math.pi
+        while selisih_sudut < -math.pi:
+            selisih_sudut += 2.0 * math.pi
+
+        if abs(selisih_sudut) > 0.12:
+            twist.angular.z = 2.0 * selisih_sudut
+            twist.linear.x = 0.0
+        else:
+            twist.linear.x = min(2.0, 1.5 * jarak)
+            twist.angular.z = 1.5 * selisih_sudut
+
+        self.theta += twist.angular.z * dt
+        self.x += twist.linear.x * math.cos(self.theta) * dt
+        self.y += twist.linear.x * math.sin(self.theta) * dt
+
+        self.cmd_pub.publish(twist)
+
+
+def main(args=None):
+    rclpy.init(args=args)
+    node = RobotControllerNode()
+    rclpy.spin(node)
+    node.destroy_node()
+    rclpy.shutdown()
+
+
+if __name__ == '__main__':
+    main()
 ```
 
-Kemudian lakukan proses *build*:
+### 3. `request_obat_node.py` (Terminal Kendali Apoteker)
+```python
+import rclpy
+from rclpy.node import Node
+from std_msgs.msg import String
 
-```bash
-cd ~/ros2_medis_ws
-colcon build
-source install/setup.bash
+DAFTAR_POLI = {
+    '1': 'POLI ANAK',
+    '2': 'POLI GIGI',
+    '3': 'POLI MATA',
+    '4': 'POLI KULIT',
+}
+
+
+class ApotekerNode(Node):
+    def __init__(self):
+        super().__init__('apoteker_node')
+        self.publisher_ = self.create_publisher(String, '/permintaan_obat', 10)
+        self.get_logger().info('Terminal Apoteker aktif! Siap memberi perintah ke robot.')
+
+    def kirim(self, perintah):
+        msg = String()
+        msg.data = perintah
+        self.publisher_.publish(msg)
+        self.get_logger().info(f'Perintah dikirim: {perintah}')
+
+
+def main(args=None):
+    rclpy.init(args=args)
+    node = ApotekerNode()
+
+    print('\n=== TERMINAL KENDALI APOTEKER (PENGIRIM PERINTAH) ===')
+    print('  1. Antar ke POLI ANAK  (Kiri Atas)')
+    print('  2. Antar ke POLI GIGI  (Kanan Atas)')
+    print('  3. Antar ke POLI MATA  (Kiri Bawah)')
+    print('  4. Antar ke POLI KULIT (Kanan Bawah)')
+    print('  P. Perintah pulang ke APOTEK sekarang')
+    print('  S. STOP darurat / batalkan antrean')
+    print('  0. Keluar')
+    print('Tips: Bisa sekali jalan! Contoh: 1,3 (Poli Anak lalu Poli Mata)')
+    print('=====================================================')
+
+    try:
+        while rclpy.ok():
+            pilihan = input('\nMasukkan perintah (1/2/3/4, P, S, atau 0): ').strip().upper()
+
+            if pilihan == '0':
+                break
+            elif pilihan == 'S':
+                node.kirim('STOP')
+                print('-> Perintah STOP darurat dikirim ke robot!')
+                continue
+            elif pilihan == 'P':
+                node.kirim('PULANG')
+                print('-> Perintah kembali ke APOTEK dikirim!')
+                continue
+
+            kode_list = [k.strip() for k in pilihan.split(',') if k.strip() in DAFTAR_POLI]
+            if not kode_list:
+                print('Perintah tidak valid. Masukkan 1-4, P, S, atau 0.')
+                continue
+
+            paket_list = []
+            for kode in kode_list:
+                poli = DAFTAR_POLI[kode]
+                label = input(f'  Label/paket obat untuk {poli} (misal: Paket #01 - sesuai resep): ').strip()
+                if not label:
+                    label = 'Paket Obat (sudah ditakar apoteker)'
+                paket_list.append(f'{poli}|{label}')
+
+            node.kirim(';'.join(paket_list))
+            print('-> Tugas pengantaran dikirim! Robot segera berangkat.')
+    except KeyboardInterrupt:
+        pass
+
+    node.destroy_node()
+    rclpy.shutdown()
+
+
+if __name__ == '__main__':
+    main()
 ```
 
-### e. Cara Menjalankan Sistem
-Buka 4 terminal berbeda dan jalankan perintah berikut secara berurutan:
-
-1. **Terminal 1 (Simulator Turtlesim):**
-   ```bash
-   ros2 run turtlesim turtlesim_node
-   ```
-2. **Terminal 2 (Node Subscriber - Monitor Log):**
-   ```bash
-   source ~/ros2_medis_ws/install/setup.bash
-   ros2 run robot_obat monitor_node
-   ```
-3. **Terminal 3 (Node Publisher - Kendali Keyboard):**
-   ```bash
-   source ~/ros2_medis_ws/install/setup.bash
-   ros2 run robot_obat controller_node
-   ```
-4. **Terminal 4 (Visualisasi RQT Graph):**
-   ```bash
-   rqt_graph
-   ```
-
 ---
 
-## 4. Struktur Folder (Tree Package)
-*(Screenshot output perintah `tree` di dalam folder `~/ros2_medis_ws/src` akan ditambahkan di sini setelah instalasi dan pengujian ROS2 selesai)*
+## 6. Dokumentasi & Screenshot Hasil
 
+### A. Tree Folder Package
+<img width="344" height="448" alt="image" src="https://github.com/user-attachments/assets/5d98e288-1bc8-44ad-9fc6-e0478337111b" />
+
+### B. Hasil Simulasi TurtleSim & Log Monitor
+<img width="924" height="458" alt="image" src="https://github.com/user-attachments/assets/1ff8d05e-217f-47f6-b208-f3803482c0f4" />
+
+### C. Visualisasi RQT Graph
+<img width="1095" height="408" alt="image" src="https://github.com/user-attachments/assets/d446fdde-3ce6-4f33-972d-3772c87ca562" />
 ---
 
-## 5. Arsitektur Node (RQT Graph)
-*(Screenshot tampilan `rqt_graph` yang memperlihatkan node `/controller_node`, `/monitor_node`, `/turtlesim`, serta topik `/turtle1/cmd_vel` akan ditambahkan di sini)*
+## 7. Kendala dan Pemecahan Masalah
 
----
-
-## 6. Kendala dan Troubleshooting
 | No | Kendala yang Terjadi | Cara Mengatasi / Solusi |
-|---|---|---|
-| 1 | Kendala saat proses pengunduhan dan instalasi ROS2 di perangkat awal | Menyiapkan struktur repositori GitHub dan kerangka dokumentasi terlebih dahulu secara paralel sembari menyelesaikan instalasi ROS2 |
-| 2 | *(Tambahkan kendala lain saat build/run ROS2 jika ditemui)* | *(Tuliskan solusi yang dilakukan)* |
+| :--- | :--- | :--- |
+| 1 | Kendala saat proses pengunduhan dan instalasi ROS 2 awal di perangkat | Menyiapkan struktur repositori GitHub dan kerangka dokumentasi secara paralel, serta beralih menggunakan distribusi ROS 2 Lyrical berbasis `pixi` di Windows 11. |
+| 2 | `ModuleNotFoundError: No module named 'turtlesim'` saat menjalankan `controller_node.py` | Paket Python `turtlesim.msg` (`Pose`) tidak tersedia di environment `pixi` Windows. Solusinya adalah merombak logika navigasi menggunakan metode ***dead reckoning*** (menghitung estimasi posisi `x, y, theta` berdasarkan kecepatan dan selang waktu `dt`). |
+| 3 | `ros2 run turtlesim turtlesim_node` gagal (`failed to create process`) dan perintah CLI `ros2 node list` / `ros2 topic list` tidak dapat dijalankan | *Wrapper* CLI `ros2` di `pixi` Windows tidak dapat membuat sub-proses. Solusinya adalah menjalankan simulator secara langsung melalui `Lib\turtlesim\turtlesim_node.exe`. |
+| 4 | `rqt_graph` menampilkan error `plugin.xml not found` dan tampilan oval kosong | Keterbatasan paket `rqt_gui_cpp` dan *renderer* Graphviz di Windows `pixi`. Solusinya adalah menjalankan langsung melalui `python Lib\rqt_graph\rqt_graph-script.py`, mengatur filter tampilan **`Nodes only`**, mencentang filter node, dan melengkapi diagram arsitektur menggunakan **Mermaid** di GitHub. |
 
 ---
 
-## 7. Timeline Proyek
+## 8. Timeline Proyek
+
 | Tanggal | Tahapan / Kegiatan | Penanggung Jawab | Status |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | 21 Des 2026 | Analisis soal UAS, pembagian peran kelompok, dan penentuan konsep proyek | Seluruh Anggota | Selesai |
-| 22–23 Des 2026 | Studi literatur dasar ROS2, konsep *node* (*publisher*–*subscriber*), dan *topic* | Ulfa Annisa | Selesai |
-| 24–26 Des 2026 | Perancangan alur sistem, persiapan lingkungan Ubuntu/ROS2, dan pembuatan skrip *node* | Ulfa Annisa | Proses |
-| 27–29 Des 2026 | Pembuatan repositori GitHub, penyusunan struktur `README.md`, dan dokumentasi langkah teknis | Ulfa Annisa, Aprillia Cindy & Caroline Chelsea Putri | Proses |
-| 30 Des 2026 | Instalasi & pengujian akhir sistem ROS2, serta pengambilan *screenshot* `tree` dan `rqt_graph` | Ulfa Annisa | Belum |
-| 30–31 Des 2026 | Penyuntingan akhir tampilan GitHub, penambahan kendala/*troubleshooting*, dan unggah *screenshot* | Aprillia Cindy & Caroline Chelsea Putri | Belum |
-| 31 Des 2026 | Finalisasi dokumentasi online dan pengumpulan tautan GitHub (batas akhir) | Seluruh Anggota | Belum |
+| 22–23 Des 2026 | Studi literatur dasar ROS 2, konsep node (*publisher–subscriber*), dan topik | Ulfa Annisa | Selesai |
+| 24–26 Des 2026 | Perancangan prototipe awal (`robot_obat`) & persiapan lingkungan ROS 2 | Ulfa Annisa | Selesai |
+| 27–29 Des 2026 | Pembuatan repositori GitHub, penyusunan struktur `README.md`, dan dokumentasi awal | Ulfa Annisa, Aprillia Cindy & Caroline Chelsea Putri | Selesai |
+| 29 Des 2026 | Pengembangan sistem akhir (`robot_apotek`), pengujian multi-poli `TurtleSim`, serta pengambilan screenshot `tree` dan `rqt_graph` | Ulfa Annisa | Selesai |
+| 30 Des 2026 | Penyuntingan akhir tampilan GitHub, penambahan kendala/solusi, dan unggah tangkapan layar | Aprillia Cindy & Caroline Chelsea Putri | Proses |
+| 30 Des 2026 | Finalisasi dokumentasi online dan pengumpulan repositori GitHub (batas akhir) | Seluruh Anggota | Selesai |
