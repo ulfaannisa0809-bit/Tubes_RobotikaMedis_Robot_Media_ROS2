@@ -116,6 +116,12 @@ def main(args=None):
 if __name__ == '__main__':
     main()
 ```
+**Penjelasan Kode:**
+- **Inisialisasi Node (`MonitorNode`):** Membuat node bernama `monitor_node` yang berperan murni sebagai **Subscriber**.
+- **Berlangganan Topik (`/status_robot_obat`):** Menggunakan `create_subscription` dengan tipe pesan `std_msgs/String` dan ukuran antrean (*queue size*) `10` untuk mendengarkan setiap pembaruan status dari `controller_node`.
+- **Callback (`listener_callback`):** Setiap kali ada pesan status masuk, fungsi ini otomatis mencetaknya ke terminal dengan awalan `[STATUS]` agar mudah dipantau secara *real-time* oleh perawat.
+- **Siklus Hidup (`rclpy.spin`):** Menjaga node tetap berjalan terus-menerus untuk menunggu pesan baru hingga dihentikan secara manual (`Ctrl+C`).
+```
 
 ### 2. `controller_node.py` (Otak Navigasi Robot — Dead Reckoning)
 ```python
@@ -273,6 +279,22 @@ def main(args=None):
 if __name__ == '__main__':
     main()
 ```
+**Penjelasan Kode:**
+- **Pemetaan Koordinat (`LOKASI_RUANGAN`):** Menyimpan posisi tetap $(x, y)$ setiap ruangan pada bidang TurtleSim, dengan `APOTEK` di titik tengah `(5.54, 5.54)` dan keempat poli berada di sudut-sudut area simulasi.
+- **Komunikasi Ganda (Publisher & Subscriber):**
+  - *Subscriber* `/permintaan_obat` untuk menerima instruksi rute dari apoteker.
+  - *Publisher* `/turtle1/cmd_vel` (`geometry_msgs/Twist`) untuk menggerakkan roda/kura-kura.
+  - *Publisher* `/status_robot_obat` (`std_msgs/String`) untuk melapor ke `monitor_node`.
+- **Manajemen Antrean & Perintah Darurat (`request_callback`):**
+  - Menggunakan `deque` untuk menyimpan antrean multi-poli secara berurutan (FIFO).
+  - Format pesan yang diproses adalah `POLI|Label Obat` yang dipisahkan tanda `;`. Setelah semua poli masuk antrean, robot otomatis menambahkan `APOTEK` di akhir rute.
+  - Mendukung perintah prioritas **`STOP`** (mengosongkan antrean dan menghentikan robot seketika) serta **`PULANG`** (membatalkan rute lain dan langsung kembali ke Apotek).
+- **Navigasi Otomatis *Dead Reckoning* (`control_loop`):**
+  - Dijalankan setiap `0.1` detik (10 Hz). Menghitung jarak (`math.hypot`) dan sudut hadap (`math.atan2`) dari posisi saat ini menuju target.
+  - Jika selisih sudut masih besar (`> 0.12` rad), robot akan **berputar di tempat terlebih dahulu** (`angular.z`). Setelah arah lurus, robot **maju** (`linear.x`) dengan kecepatan proporsional agar melambat saat mendekati tujuan.
+  - Karena modul `turtlesim.msg` (`Pose`) tidak tersedia di `pixi` Windows, posisi $(x, y, \theta)$ diperbarui secara matematis menggunakan rumus kinematika sederhana berdasarkan kecepatan dan selang waktu `dt`.
+  - Ketika jarak `< 0.2`, robot dianggap tiba, berhenti selama **2 detik** di poli tujuan (simulasi serah terima obat), lalu melanjutkan ke tujuan berikutnya.
+```
 
 ### 3. `request_obat_node.py` (Terminal Kendali Apoteker)
 ```python
@@ -356,21 +378,47 @@ def main(args=None):
 if __name__ == '__main__':
     main()
 ```
-
+**Penjelasan Kode:**
+- **Inisialisasi Node (`ApotekerNode`):** Membuat node bernama `apoteker_node` yang berperan sebagai **Publisher** ke topik `/permintaan_obat`.
+- **Pemetaan Kode Menu (`DAFTAR_POLI`):** Mengonversi angka input singkat (`1`–`4`) menjadi nama poli lengkap (`POLI ANAK`, `POLI GIGI`, `POLI MATA`, `POLI KULIT`).
+- **Dukungan Multi-Rute & Label Obat:**
+  - Apoteker dapat memasukkan satu kode (misal: `1`) atau beberapa kode sekaligus dipisahkan koma (misal: `1,3`).
+  - Sistem akan meminta input **label/nama obat** untuk setiap poli yang dipilih. Jika dikosongkan, otomatis terisi label default.
+  - Data kemudian digabungkan menjadi format string terstruktur `POLI|Label;POLI|Label` sebelum dipublikasikan ke `controller_node`.
+- **Perintah Cepat:** Menyediakan tombol `P` untuk memanggil robot kembali ke Apotek, `S` untuk penghentian darurat (*emergency stop*), dan `0` untuk keluar dari program.
 ---
 
 ## 6. Dokumentasi & Screenshot Hasil
 
 ### A. Tree Folder Package
 <img width="344" height="448" alt="image" src="https://github.com/user-attachments/assets/5d98e288-1bc8-44ad-9fc6-e0478337111b" />
-
+---
+> **Penjelasan Gambar:**  
+> Tangkapan layar perintah `tree` di atas menunjukkan struktur direktori *workspace* `C:\ros2_ws\src` yang berisi dua folder utama:
+> 1. **`robot_apotek` (Sistem Akhir):** Berisi tiga skrip Python inti (`controller_node.py`, `monitor_node.py`, dan `request_obat_node.py`) yang menjalankan simulasi pengantaran obat otomatis multi-poli secara langsung tanpa *build* tambahan.
+> 2. **`robot_obat` (Prototipe Awal):** Merupakan package ROS 2 lengkap (`package.xml`, `setup.py`, `setup.cfg`, dan folder `test`) dari tahap eksperimen awal teleoperasi keyboard sebelum sistem disederhanakan dan disesuaikan untuk lingkungan `pixi` Windows.
+---
 ### B. Hasil Simulasi TurtleSim & Log Monitor
 <img width="932" height="378" alt="image" src="https://github.com/user-attachments/assets/2c3f9c59-ec47-420d-8290-fbbb0e5d4888" />
 
 <img width="924" height="458" alt="image" src="https://github.com/user-attachments/assets/1ff8d05e-217f-47f6-b208-f3803482c0f4" />
+---
+> **Penjelasan Gambar:**  
+> * **Gambar Atas (Terminal Kendali Apoteker):** Menampilkan empat pengujian skenario pengiriman multi-poli secara berurutan:
+>   1. Rute `1,3` — Mengantar *Sirup Demam* ke **Poli Anak**, lalu *Tetes Mata* ke **Poli Mata**.
+>   2. Rute `4,3` — Mengantar *Salep Kulit* ke **Poli Kulit**, lalu *Obat Tetes mata* ke **Poli Mata**.
+>   3. Rute `2,1` — Mengantar *Obat Pereda Nyeri gigi* ke **Poli Gigi**, lalu *Obat batuk anak sirup* ke **Poli Anak**.
+>   4. Rute `3,4` — Mengantar *Tetes Mata* ke **Poli Mata**, lalu *Salep Iritasi* ke **Poli Kulit**.
+> * **Gambar Bawah (Simulator TurtleSim):** Menampilkan lintasan putih yang digambar oleh kura-kura (robot) selama menjalankan keempat misi di atas. Terlihat pola garis segitiga yang menghubungkan **Apotek** di titik tengah menuju sudut-sudut poli tujuan, lalu kembali lagi ke titik tengah setelah setiap misi selesai.
+---
 
 ### C. Visualisasi RQT Graph
 <img width="1095" height="408" alt="image" src="https://github.com/user-attachments/assets/d446fdde-3ce6-4f33-972d-3772c87ca562" />
+---
+> **Penjelasan Gambar:**  
+> Diagram `rqt_graph` di atas memvalidasi alur komunikasi antar-node ROS 2 secara langsung saat sistem berjalan:
+> * **`/apoteker_node`** mengirim data melalui topik **`/permintaan_obat`** menuju **`/controller_node`**.
+> * **`/controller_node`** memproses rute dan meneruskan perintah gerak melalui topik **`/turtle1/cmd_vel`** ke simulator **`/turtlesim`**, serta mengirimkan log status perjalanan ke topik **`/status_robot_obat`** (yang didengarkan oleh `/monitor_node`).
 ---
 
 ## 7. Kendala dan Pemecahan Masalah
