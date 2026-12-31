@@ -463,3 +463,95 @@ if __name__ == '__main__':
 | 29 Des 2026 | Pengembangan sistem akhir (`robot_apotek`), pengujian multi-poli `TurtleSim`, serta pengambilan screenshot `tree` dan `rqt_graph` | Ulfa Annisa | Selesai |
 | 30 Des 2026 | Penyuntingan akhir tampilan GitHub, penambahan kendala/solusi, dan unggah tangkapan layar | Aprillia Cindy & Caroline Chelsea Putri | Proses |
 | 30 Des 2026 | Finalisasi dokumentasi online dan pengumpulan repositori GitHub (batas akhir) | Seluruh Anggota | Selesai |
+
+---
+
+## 9. Tujuan Proyek
+
+Pengembangan Smart Hospital Delivery System bertujuan untuk:
+
+- Mengimplementasikan konsep Publisher–Subscriber pada ROS 2 dalam bidang robotika medis.
+- Mengembangkan simulasi robot pengantar obat dengan navigasi otomatis berbasis koordinat.
+- Mengimplementasikan sistem antrean pengantaran obat dengan beberapa tujuan (multi-poli).
+- Mengembangkan sistem pemantauan status perjalanan robot secara real-time.
+- Mengevaluasi fungsionalitas komunikasi antarnode dan navigasi robot menggunakan TurtleSim.
+
+---
+
+## 10. Pemetaan Lokasi Rumah Sakit
+
+Area simulasi TurtleSim dibagi menjadi lima lokasi yang merepresentasikan ruangan di lingkungan rumah sakit. Apotek ditempatkan pada titik tengah sebagai posisi awal dan akhir perjalanan robot, sedangkan keempat poli ditempatkan pada koordinat yang berbeda sebagai tujuan pengantaran obat.
+
+| No. | Lokasi | Koordinat (X, Y) | Fungsi |
+| :---: | :--- | :---: | :--- |
+| 1 | Apotek | (5.54, 5.54) | Titik awal dan akhir perjalanan robot |
+| 2 | Poli Anak | (2.0, 9.0) | Tujuan pengantaran obat |
+| 3 | Poli Gigi | (9.0, 9.0) | Tujuan pengantaran obat |
+| 4 | Poli Mata | (2.0, 2.0) | Tujuan pengantaran obat |
+| 5 | Poli Kulit | (9.0, 2.0) | Tujuan pengantaran obat |
+
+---
+
+## 11. Alur Kerja Sistem
+
+Sistem bekerja dengan menerima instruksi pengantaran dari apoteker melalui terminal, kemudian memproses tujuan pengantaran menggunakan controller. Robot bergerak berdasarkan koordinat tujuan dan mengirimkan pembaruan status perjalanan kepada monitor perawat.
+
+```mermaid
+flowchart TD
+    A[Robot standby di Apotek] --> B[Apoteker memasukkan tujuan dan label obat]
+    B --> C[Controller menerima perintah]
+    C --> D[Menyusun antrean pengantaran]
+    D --> E[Menghitung arah dan jarak menuju tujuan]
+    E --> F[Robot bergerak menuju poli]
+    F --> G[Robot tiba di poli tujuan]
+    G --> H[Berhenti selama 2 detik]
+    H --> I{Masih ada poli tujuan?}
+    I -->|Ya| E
+    I -->|Tidak| J[Robot kembali ke Apotek]
+    J --> A
+```
+
+Selama proses pengantaran berlangsung, monitor_node menerima informasi mengenai status keberangkatan, tujuan pengantaran, kedatangan robot, dan perjalanan kembali menuju Apotek.
+
+---
+
+## 12. Skenario dan Hasil Pengujian
+
+Pengujian dilakukan untuk mengevaluasi kemampuan sistem dalam menerima instruksi, mengatur antrean pengantaran, menggerakkan robot menuju koordinat tujuan, serta menampilkan status perjalanan melalui monitor_node.
+
+| No. | Input | Rute Pengantaran yang Diharapkan |
+| :---: | :---: | :--- |
+| 1 | `1,3` | Apotek → Poli Anak → Poli Mata → Apotek |
+| 2 | `4,3` | Apotek → Poli Kulit → Poli Mata → Apotek |
+| 3 | `2,1` | Apotek → Poli Gigi → Poli Anak → Apotek |
+| 4 | `3,4` | Apotek → Poli Mata → Poli Kulit → Apotek |
+
+Berdasarkan dokumentasi hasil simulasi, sistem dapat menerima instruksi pengantaran dengan beberapa tujuan secara berurutan. Controller memproses antrean tujuan, menghasilkan perintah gerak robot, dan mengirimkan informasi status perjalanan melalui komunikasi antarnode ROS 2.
+
+---
+
+## 13. Relevansi dalam Bidang Robotika Medis
+
+Smart Hospital Delivery System merupakan representasi awal pemanfaatan teknologi robotika dalam mendukung aktivitas operasional di lingkungan rumah sakit.
+
+Penerapan konsep robot pengantar obat otomatis berpotensi memberikan beberapa manfaat, antara lain:
+
+- Mendukung efisiensi distribusi obat dari apotek menuju unit pelayanan kesehatan.
+- Mengurangi pekerjaan berulang yang dilakukan secara manual oleh tenaga kesehatan.
+- Mendukung pemantauan aktivitas distribusi obat secara real-time.
+- Mengurangi kebutuhan kontak fisik langsung dalam proses distribusi obat.
+- Menjadi dasar pengembangan sistem otomasi logistik pada fasilitas pelayanan kesehatan.
+
+---
+
+## 14. Keterbatasan Sistem
+
+Sistem yang dikembangkan masih memiliki beberapa keterbatasan, yaitu:
+
+- Sistem masih berada pada tahap simulasi menggunakan TurtleSim dan belum diimplementasikan pada robot fisik.
+- Navigasi menggunakan metode dead reckoning tanpa umpan balik posisi aktual sehingga berpotensi mengalami akumulasi kesalahan estimasi posisi.
+- Sistem belum dilengkapi dengan sensor pendeteksi dan penghindar rintangan.
+- Lokasi tujuan pengantaran masih menggunakan koordinat tetap.
+- Antarmuka pengoperasian masih menggunakan terminal Command Prompt.
+- Proses serah terima obat masih berupa simulasi dan belum memiliki mekanisme verifikasi penerimaan obat secara fisik.
+
