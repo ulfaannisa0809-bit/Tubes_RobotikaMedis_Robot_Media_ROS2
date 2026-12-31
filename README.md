@@ -555,3 +555,25 @@ Sistem yang dikembangkan masih memiliki beberapa keterbatasan, yaitu:
 - Antarmuka pengoperasian masih menggunakan terminal Command Prompt.
 - Proses serah terima obat masih berupa simulasi dan belum memiliki mekanisme verifikasi penerimaan obat secara fisik.
 
+---
+
+## 15. Rencana Pengembangan Selanjutnya
+
+Pengembangan sistem pada tahap berikutnya dapat dilakukan melalui:
+
+- Implementasi sistem pada robot bergerak secara fisik.
+- Integrasi sensor untuk mendeteksi dan menghindari rintangan.
+- Pengembangan navigasi berbasis umpan balik posisi robot.
+- Pengembangan Graphical User Interface (GUI) untuk apoteker dan perawat.
+- Integrasi sistem identifikasi paket obat dan verifikasi penerimaan.
+- Pengembangan sistem navigasi yang mampu beradaptasi terhadap kondisi lingkungan rumah sakit.
+
+---
+
+## 16. Kesimpulan
+
+Smart Hospital Delivery System merupakan simulasi robot pengantar obat otomatis yang dikembangkan menggunakan ROS 2 dan TurtleSim sebagai penerapan teknologi robotika dalam bidang medis.
+
+Sistem mengintegrasikan komunikasi Publisher–Subscriber, pengelolaan antrean pengantaran multi-poli, navigasi otomatis menggunakan metode dead reckoning, serta pemantauan status perjalanan robot secara real-time.
+
+Pengembangan proyek ini memberikan pemahaman mengenai implementasi komunikasi antarnode, sistem kendali robot, dan penerapan navigasi otomatis. Meskipun masih berada pada tahap simulasi, sistem ini dapat menjadi dasar pengembangan robot pengantar obat untuk mendukung kegiatan logistik di lingkungan rumah sakit.
