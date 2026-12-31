@@ -5,8 +5,8 @@
 | No | Nama | NIM | Peran & Tanggung Jawab |
 | :--- | :--- | :--- | :--- |
 | 1 | Ulfa Annisa | 123430081 | Perancangan Sistem ROS2 (Pembuatan Package & Controller) serta Penyusunan Repositori GitHub |
-| 2 | Aprillia Cindy | 123430077 | Subscriber & Controller, Pengelolaan & Penyuntingan Dokumentasi GitHub |
-| 3 | Caroline Chelsea Putri | 123430069 | Subscriber & Controller, Pengelolaan & Penyuntingan Dokumentasi GitHub |
+| 2 | Aprillia Cindy | 123430077 | Subscriber dan Controller, Pengelolaan & Penyuntingan Dokumentasi GitHub |
+| 3 | Caroline Chelsea Putri | 123430069 | Subscriber dan Controller, Pengelolaan & Penyuntingan Dokumentasi GitHub |
 
 ---
 
