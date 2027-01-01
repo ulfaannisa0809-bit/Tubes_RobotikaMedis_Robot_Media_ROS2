@@ -16,6 +16,44 @@ Proyek ini merupakan pengembangan sistem cerdas berbasis **ROS 2 (Robot Operatin
 
 Pada sistem akhir ini, **Apoteker** dapat mengirimkan perintah pengantaran satu atau beberapa poli sekaligus melalui *keyboard* beserta label obatnya. Robot akan menghitung arah secara otomatis, berhenti sejenak di setiap poli tujuan, lalu kembali ke **Apotek** (titik tengah), sementara status perjalanannya dipantau secara *real-time* oleh **Perawat**.
 
+## Spesifikasi Perangkat dan Software
+
+Pengembangan Smart Hospital Delivery System dilakukan menggunakan perangkat komputer dengan sistem operasi Windows 11 dan lingkungan pengembangan ROS 2 berbasis Pixi. Perangkat lunak dan teknologi yang digunakan disesuaikan dengan kebutuhan implementasi komunikasi antarnode, pengendalian pergerakan robot, serta visualisasi simulasi.
+
+### A. Spesifikasi Perangkat Keras
+
+| No. | Komponen | Keterangan |
+|---|---|---|
+| 1 | Perangkat | Laptop/Komputer |
+| 2 | Sistem Operasi | Windows 11 |
+| 3 | Keyboard | Sebagai media input perintah apoteker |
+| 4 | Layar Monitor | Menampilkan simulasi TurtleSim dan terminal pemantauan |
+
+### B. Spesifikasi Perangkat Lunak
+
+| No. | Software/Teknologi | Fungsi |
+|---|---|---|
+| 1 | ROS 2 Lyrical | Framework komunikasi dan pengembangan sistem robotika |
+| 2 | Pixi | Pengelolaan lingkungan dan dependensi ROS 2 |
+| 3 | Python | Bahasa pemrograman untuk pembuatan node |
+| 4 | rclpy | Library Python untuk berkomunikasi dengan ROS 2 |
+| 5 | TurtleSim | Simulator visual pergerakan robot |
+| 6 | RQT Graph | Visualisasi hubungan komunikasi antarnode dan topic |
+| 7 | Command Prompt (CMD) | Menjalankan node dan simulator |
+| 8 | GitHub | Penyimpanan repositori dan dokumentasi proyek |
+| 9 | Notepad | Pembuatan dan penyuntingan file Python |
+
+### C. Library dan Tipe Pesan
+
+Beberapa library dan tipe pesan ROS 2 yang digunakan dalam sistem meliputi:
+
+- `rclpy`: Menginisialisasi node serta mengatur komunikasi Publisher dan Subscriber.
+- `std_msgs.msg.String`: Mengirimkan data berupa teks, seperti permintaan pengantaran dan informasi status robot.
+- `geometry_msgs.msg.Twist`: Mengirimkan perintah kecepatan linear dan angular untuk mengendalikan gerakan robot.
+- `math`: Melakukan perhitungan jarak dan sudut navigasi.
+- `time`: Menghitung selang waktu pergerakan robot.
+- `collections.deque`: Mengelola antrean tujuan pengantaran menggunakan prinsip FIFO (*First In, First Out*).
+
 ### Arsitektur Komunikasi Node (Sistem Akhir)
 
 ```mermaid
@@ -30,6 +68,31 @@ graph LR
 * **`monitor_node` (`monitor_node.py`) — *Subscriber*:** Menampilkan catatan aktivitas (*log*) perjalanan robot di terminal untuk dipantau perawat.
 * **`turtlesim` (`turtlesim_node.exe`) — *Output Device*:** Simulator visual yang merepresentasikan pergerakan robot pengantar obat di denah rumah sakit.
 
+## Struktur Komunikasi Topic ROS 2
+
+Komunikasi dalam Smart Hospital Delivery System menggunakan mekanisme Publisher–Subscriber melalui beberapa topic ROS 2. Setiap node memiliki tanggung jawab dalam mengirimkan maupun menerima informasi sesuai dengan fungsi yang dijalankan.
+
+| No. | Nama Topic | Tipe Pesan | Publisher | Subscriber | Fungsi |
+|---|---|---|---|---|---|
+| 1 | `/permintaan_obat` | `std_msgs/String` | `apoteker_node` | `controller_node` | Mengirimkan tujuan pengantaran dan label obat |
+| 2 | `/turtle1/cmd_vel` | `geometry_msgs/Twist` | `controller_node` | `turtlesim_node` | Mengirimkan perintah gerakan robot |
+| 3 | `/status_robot_obat` | `std_msgs/String` | `controller_node` | `monitor_node` | Mengirimkan informasi status perjalanan robot |
+
+### Penjelasan Komunikasi
+
+1. **Topic `/permintaan_obat`**
+
+   Digunakan untuk mengirimkan instruksi dari apoteker menuju controller. Informasi yang dikirimkan berupa nama poli dan label paket obat yang akan diantarkan.
+
+2. **Topic `/turtle1/cmd_vel`**
+
+   Digunakan untuk mengirimkan perintah kecepatan linear dan angular dari controller menuju simulator TurtleSim agar robot dapat bergerak sesuai koordinat tujuan.
+
+3. **Topic `/status_robot_obat`**
+
+   Digunakan untuk menyampaikan informasi perjalanan robot dari controller menuju monitor. Informasi tersebut mencakup kondisi standby, keberangkatan, kedatangan di poli, waktu tunggu, dan perjalanan kembali ke apotek.
+
+Dengan pembagian topic tersebut, setiap node dapat menjalankan fungsinya secara terpisah tetapi tetap terhubung melalui sistem komunikasi ROS 2.
 ---
 
 ## 3. Tahap Awal: Percobaan & Pemahaman Sistem
@@ -528,6 +591,65 @@ Pengujian dilakukan untuk mengevaluasi kemampuan sistem dalam menerima instruksi
 
 Berdasarkan dokumentasi hasil simulasi, sistem dapat menerima instruksi pengantaran dengan beberapa tujuan secara berurutan. Controller memproses antrean tujuan, menghasilkan perintah gerak robot, dan mengirimkan informasi status perjalanan melalui komunikasi antarnode ROS 2.
 
+
+## Pengujian Fungsional Sistem
+
+Pengujian fungsional dilakukan untuk mengetahui apakah setiap komponen dalam Smart Hospital Delivery System telah menjalankan fungsi sesuai dengan rancangan. Pengujian mencakup komunikasi antarnode, penerimaan instruksi, navigasi robot, pengelolaan antrean, serta pemantauan status perjalanan.
+
+| No. | Komponen/Fitur | Skenario Pengujian | Hasil yang Diharapkan |
+|---|---|---|---|
+| 1 | Apoteker Node | Memasukkan kode poli melalui terminal | Sistem menerima input dan mengubah kode menjadi nama poli |
+| 2 | Pengiriman Permintaan | Mengirimkan tujuan dan label obat | Controller menerima informasi pengantaran |
+| 3 | Controller Node | Memproses satu tujuan pengantaran | Robot bergerak menuju koordinat poli |
+| 4 | Multi-Route | Memasukkan beberapa tujuan sekaligus | Robot mengunjungi poli sesuai urutan antrean |
+| 5 | Navigasi Robot | Mengarahkan robot menuju koordinat tujuan | Robot bergerak berdasarkan perhitungan jarak dan sudut |
+| 6 | Waktu Tunggu | Robot mencapai poli tujuan | Robot berhenti selama dua detik |
+| 7 | Kembali ke Apotek | Menyelesaikan seluruh tujuan pengantaran | Robot kembali menuju koordinat apotek |
+| 8 | Perintah STOP | Mengirimkan instruksi penghentian | Robot berhenti dan antrean pengantaran dihapus |
+| 9 | Perintah PULANG | Mengirimkan instruksi kembali ke apotek | Robot membatalkan antrean sebelumnya dan menuju apotek |
+| 10 | Monitor Node | Memantau status perjalanan robot | Informasi status ditampilkan pada terminal perawat |
+
+### Hasil Pengujian
+
+Berdasarkan skenario pengujian yang dilakukan, sistem dikembangkan untuk menjalankan proses pengantaran obat dari apotek menuju beberapa poli secara berurutan. Pengujian rute multi-poli menunjukkan bahwa controller dapat memproses tujuan berdasarkan antrean yang diterima dari apoteker. Selain itu, komunikasi status melalui topic `/status_robot_obat` memungkinkan aktivitas perjalanan robot ditampilkan pada terminal monitor.
+
+Pengujian setiap fitur perlu didukung oleh tangkapan layar terminal dan simulasi agar hasilnya dapat diverifikasi. Status keberhasilan masing-masing fitur ditentukan berdasarkan hasil pengujian aktual.
+
+
+## Analisis Hasil Pengujian
+
+Berdasarkan implementasi dan dokumentasi simulasi yang dilakukan, Smart Hospital Delivery System menunjukkan penerapan komunikasi antarnode ROS 2 dalam proses pengendalian robot pengantar obat. Analisis dilakukan terhadap beberapa aspek utama sistem sebagai berikut.
+
+### A. Analisis Komunikasi Antarnode
+
+Komunikasi antarnode berjalan melalui mekanisme Publisher–Subscriber. Apoteker mengirimkan permintaan pengantaran melalui topic `/permintaan_obat`, kemudian controller menerima dan memproses informasi tersebut. Selanjutnya, controller mengirimkan perintah gerak melalui `/turtle1/cmd_vel` dan informasi status melalui `/status_robot_obat`.
+
+Pembagian fungsi tersebut memungkinkan proses pemberian instruksi, pengendalian gerakan, dan pemantauan status dilakukan melalui node yang berbeda.
+
+### B. Analisis Navigasi Robot
+
+Navigasi robot dilakukan menggunakan metode dead reckoning. Controller memperkirakan posisi robot berdasarkan nilai kecepatan linear, kecepatan angular, dan selang waktu pergerakan. Perhitungan jarak menggunakan fungsi `math.hypot`, sedangkan perhitungan arah menggunakan `math.atan2`.
+
+Metode ini memungkinkan robot bergerak menuju koordinat poli yang telah ditentukan tanpa menggunakan pembacaan posisi aktual dari simulator. Namun, karena posisi diperoleh melalui estimasi matematis, kesalahan perhitungan dapat terakumulasi selama robot bergerak.
+
+### C. Analisis Pengelolaan Antrean
+
+Sistem menggunakan struktur data `deque` untuk mengatur tujuan pengantaran berdasarkan prinsip FIFO (*First In, First Out*). Dengan mekanisme tersebut, robot mengunjungi poli sesuai urutan instruksi yang diberikan oleh apoteker.
+
+Setelah seluruh tujuan pengantaran diproses, controller menambahkan apotek sebagai tujuan terakhir sehingga robot dapat kembali ke lokasi awal.
+
+### D. Analisis Pemantauan Status
+
+Monitor Node menerima informasi dari controller melalui topic `/status_robot_obat`. Informasi yang ditampilkan berupa kondisi robot saat standby, proses perjalanan menuju poli, kedatangan di lokasi tujuan, waktu tunggu, serta perjalanan kembali ke apotek.
+
+Fitur ini memberikan gambaran aktivitas robot kepada perawat tanpa harus mengendalikan pergerakan robot secara langsung.
+
+### E. Evaluasi Keseluruhan
+
+Secara keseluruhan, sistem telah dirancang untuk mengintegrasikan komunikasi ROS 2, pengelolaan antrean, navigasi otomatis, dan pemantauan perjalanan robot dalam satu simulasi. Penggunaan TurtleSim membantu memvisualisasikan proses pengantaran obat, sedangkan pembagian node membuat struktur program lebih terorganisasi.
+
+Meskipun demikian, penggunaan metode dead reckoning dan koordinat tetap masih menjadi keterbatasan yang perlu diperhatikan dalam pengembangan sistem lebih lanjut.
+
 ---
 
 ## 13. Relevansi dalam Bidang Robotika Medis
@@ -577,3 +699,23 @@ Smart Hospital Delivery System merupakan simulasi robot pengantar obat otomatis 
 Sistem mengintegrasikan komunikasi Publisher–Subscriber, pengelolaan antrean pengantaran multi-poli, navigasi otomatis menggunakan metode dead reckoning, serta pemantauan status perjalanan robot secara real-time.
 
 Pengembangan proyek ini memberikan pemahaman mengenai implementasi komunikasi antarnode, sistem kendali robot, dan penerapan navigasi otomatis. Meskipun masih berada pada tahap simulasi, sistem ini dapat menjadi dasar pengembangan robot pengantar obat untuk mendukung kegiatan logistik di lingkungan rumah sakit.
+
+---
+
+## Referensi
+
+1. Open Robotics. (2026). *ROS 2 Documentation*. https://docs.ros.org/
+
+2. Open Robotics. (2026). *Understanding Nodes*. ROS 2 Documentation. https://docs.ros.org/en/rolling/Concepts/Basic/About-Nodes.html
+
+3. Open Robotics. (2026). *Understanding Topics*. ROS 2 Documentation. https://docs.ros.org/en/rolling/Concepts/Basic/About-Topics.html
+
+4. Open Robotics. (2026). *Writing a Simple Publisher and Subscriber (Python)*. ROS 2 Documentation. https://docs.ros.org/en/rolling/Tutorials/Beginner-Client-Libraries/Writing-A-Simple-Py-Publisher-And-Subscriber.html
+
+5. Open Robotics. (2026). *Turtlesim*. ROS 2 Documentation. https://docs.ros.org/en/rolling/Tutorials/Beginner-CLI-Tools/Introducing-Turtlesim/Introducing-Turtlesim.html
+
+6. Python Software Foundation. (2026). *Python 3 Documentation*. https://docs.python.org/3/
+
+7. Python Software Foundation. (2026). *collections — Container Datatypes*. https://docs.python.org/3/library/collections.html
+
+8. Python Software Foundation. (2026). *math — Mathematical Functions*. https://docs.python.org/3/library/math.html
